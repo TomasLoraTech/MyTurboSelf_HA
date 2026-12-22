@@ -36,5 +36,5 @@ class MyTurboSelfEntity(CoordinatorEntity[MyTurboSelfDataUpdateCoordinator]):
             manufacturer=MANUFACTURER,
             model=MODEL,
             name=self._config_entry.title or DEFAULT_NAME,
-            configuration_url="https://espacenumerique.turbo-self.com/Connexion.aspx",
+            configuration_url="https://myturboself.fr/",
         )

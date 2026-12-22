@@ -3,15 +3,15 @@
     "step": {
       "user": {
         "title": "Ajouter un compte MyTurboSelf",
-        "description": "Entrez les identifiants utilises sur MyTurboSelf.",
+        "description": "Entrez les identifiants utilisés sur myturboself.fr.",
         "data": {
           "username": "Identifiant",
           "password": "Mot de passe"
         }
       },
       "setup_schedule": {
-        "title": "Parametres de calcul",
-        "description": "Selectionnez les repas que vous prenez chaque jour et le prix par repas s'il n'est pas detecte automatiquement.",
+        "title": "Paramètres de calcul",
+        "description": "Sélectionnez les repas que vous prenez chaque jour et le prix par repas s'il n'est pas détecté automatiquement.",
         "data": {
           "manual_meal_price": "Prix manuel du repas",
           "skip_holidays": "Ignorer les jours fériés",
@@ -28,27 +28,28 @@
       },
       "reauth_confirm": {
         "title": "Reconnecter MyTurboSelf",
-        "description": "TurboSelf a refuse le mot de passe enregistre. Entrez le nouveau mot de passe pour reconnecter l'integration.",
+        "description": "TurboSelf a refusé les identifiants enregistrés. Entrez ceux que vous utilisez sur myturboself.fr.",
         "data": {
+          "username": "Identifiant",
           "password": "Mot de passe"
         }
       }
     },
     "error": {
       "invalid_auth": "Authentification invalide",
-      "cannot_connect": "Connexion impossible a TurboSelf",
+      "cannot_connect": "Connexion impossible à TurboSelf",
       "unknown": "Erreur inattendue"
     },
     "abort": {
-      "already_configured": "Ce compte est deja configure",
-      "reauth_successful": "La reauthentification a reussi"
+      "already_configured": "Ce compte est déjà configuré",
+      "reauth_successful": "La réauthentification a réussi"
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Parametres de calcul",
-        "description": "Selectionnez les repas que vous prenez chaque jour. Mettez 0 pour le prix du repas manuel afin de garder la detection automatique.",
+        "title": "Paramètres de calcul",
+        "description": "Sélectionnez les repas que vous prenez chaque jour. Mettez 0 pour le prix du repas manuel afin de garder la détection automatique.",
         "data": {
           "manual_meal_price": "Prix manuel du repas",
           "skip_holidays": "Ignorer les jours fériés",
@@ -71,7 +72,7 @@
       "unit_price": { "name": "Prix du repas" },
       "meals_left": { "name": "Repas restants" },
       "service_days_left": { "name": "Jours de service restants" },
-      "estimated_empty_date": { "name": "Date de fin previsionnelle" }
+      "estimated_empty_date": { "name": "Date de fin prévisionnelle" }
     }
   },
   "selector": {

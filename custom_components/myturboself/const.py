@@ -15,7 +15,7 @@ CONF_MEALS_SUNDAY = "meals_sunday"
 CONF_MEALS_THURSDAY = "meals_thursday"
 CONF_MEALS_TUESDAY = "meals_tuesday"
 CONF_MEALS_WEDNESDAY = "meals_wednesday"
-DEFAULT_BASE_URL = "https://espacenumerique.turbo-self.com/"
+DEFAULT_BASE_URL = "https://api-rest-prod.incb.fr/api/app/v3/"
 
 DOMAIN = "myturboself"
 DEFAULT_NAME = "MyTurboSelf"

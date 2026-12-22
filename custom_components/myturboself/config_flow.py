@@ -66,6 +66,7 @@ async def validate_input(
     except MyTurboSelfAuthError as err:
         raise InvalidAuth from err
     except MyTurboSelfApiError as err:
+        _LOGGER.warning("Could not read the TurboSelf account: %s", err)
         raise CannotConnect from err
 
     return {
@@ -244,18 +245,18 @@ class MyTurboSelfConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self,
         user_input: dict[str, Any] | None = None,
     ) -> config_entries.ConfigFlowResult:
-        """Prompt for a new password."""
+        """Prompt for new credentials."""
 
         errors: dict[str, str] = {}
 
-        if user_input is not None and self._reauth_entry is not None:
+        if user_input is not None:
             data = {
-                CONF_USERNAME: self._reauth_entry.data[CONF_USERNAME],
+                CONF_USERNAME: user_input[CONF_USERNAME].strip(),
                 CONF_PASSWORD: user_input[CONF_PASSWORD],
             }
 
             try:
-                await validate_input(self.hass, data)
+                info = await validate_input(self.hass, data)
             except CannotConnect:
                 errors["base"] = "cannot_connect"
             except InvalidAuth:
@@ -264,9 +265,15 @@ class MyTurboSelfConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 _LOGGER.exception("Unexpected exception")
                 errors["base"] = "unknown"
             else:
+                existing = await self.async_set_unique_id(
+                    info["unique_id"], raise_on_progress=False
+                )
+                if existing and existing.entry_id != self._reauth_entry.entry_id:
+                    return self.async_abort(reason="already_configured")
                 self.hass.config_entries.async_update_entry(
                     self._reauth_entry,
                     data=data,
+                    unique_id=info["unique_id"],
                 )
                 await self.hass.config_entries.async_reload(
                     self._reauth_entry.entry_id
@@ -275,7 +282,15 @@ class MyTurboSelfConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="reauth_confirm",
-            data_schema=vol.Schema({vol.Required(CONF_PASSWORD): str}),
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_USERNAME,
+                        default=self._reauth_entry.data[CONF_USERNAME],
+                    ): str,
+                    vol.Required(CONF_PASSWORD): str,
+                }
+            ),
             errors=errors,
         )
 

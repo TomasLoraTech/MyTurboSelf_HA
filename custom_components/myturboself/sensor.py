@@ -275,7 +275,7 @@ class MyTurboSelfMealsLeftSensor(MyTurboSelfEntity, SensorEntity):
         super().__init__(coordinator, config_entry, "meals_left")
 
     @property
-    def native_value(self) -> int:
+    def native_value(self) -> int | None:
         """Return the number of meals left."""
 
         return _computed_meals_left(self.coordinator.data, self._config_entry)
@@ -315,7 +315,7 @@ class MyTurboSelfUnitPriceSensor(MyTurboSelfEntity, SensorEntity):
         super().__init__(coordinator, config_entry, "unit_price")
 
     @property
-    def native_value(self) -> float:
+    def native_value(self) -> float | None:
         """Return the price of a single meal."""
 
         return _effective_meal_price(self.coordinator.data, self._config_entry)

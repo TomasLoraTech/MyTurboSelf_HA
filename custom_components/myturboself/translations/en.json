@@ -1,0 +1,94 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add MyTurboSelf account",
+        "description": "Enter the credentials you use on myturboself.fr.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        }
+      },
+      "setup_schedule": {
+        "title": "Calculation settings",
+        "description": "Select the meals you take each day and set the price per meal if it's not detected automatically.",
+        "data": {
+          "manual_meal_price": "Manual meal price",
+          "skip_holidays": "Skip public holidays",
+          "skip_vacation": "Skip school vacations",
+          "school_zone": "School zone",
+          "meals_monday": "Monday",
+          "meals_tuesday": "Tuesday",
+          "meals_wednesday": "Wednesday",
+          "meals_thursday": "Thursday",
+          "meals_friday": "Friday",
+          "meals_saturday": "Saturday",
+          "meals_sunday": "Sunday"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconnect MyTurboSelf",
+        "description": "TurboSelf rejected the stored credentials. Enter the ones you use on myturboself.fr.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid credentials",
+      "cannot_connect": "Could not connect to TurboSelf",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "This account is already configured",
+      "reauth_successful": "Re-authentication was successful"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Calculation settings",
+        "description": "Select the meals you take each day. Set 0 for the manual meal price to keep automatic detection.",
+        "data": {
+          "manual_meal_price": "Manual meal price",
+          "skip_holidays": "Skip public holidays",
+          "skip_vacation": "Skip school vacations",
+          "school_zone": "School zone",
+          "meals_monday": "Monday",
+          "meals_tuesday": "Tuesday",
+          "meals_wednesday": "Wednesday",
+          "meals_thursday": "Thursday",
+          "meals_friday": "Friday",
+          "meals_saturday": "Saturday",
+          "meals_sunday": "Sunday"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "balance": { "name": "Balance" },
+      "unit_price": { "name": "Meal price" },
+      "meals_left": { "name": "Meals left" },
+      "service_days_left": { "name": "Service days left" },
+      "estimated_empty_date": { "name": "Estimated empty date" }
+    }
+  },
+  "selector": {
+    "meal_types": {
+      "options": {
+        "breakfast": "Breakfast",
+        "lunch": "Lunch",
+        "dinner": "Dinner"
+      }
+    },
+    "school_zone": {
+      "options": {
+        "a": "Zone A",
+        "b": "Zone B",
+        "c": "Zone C"
+      }
+    }
+  }
+}

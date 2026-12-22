@@ -1,7 +1,7 @@
 # MyTurboSelf for Home Assistant
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
-![Version](https://img.shields.io/badge/version-v0.2.8-orange.svg)
+![Version](https://img.shields.io/badge/version-v0.3.0-orange.svg)
 
 [![Ajouter à HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?repository=kweebix%2FMyTurboSelf_HA)
 
@@ -13,7 +13,7 @@ Intégration personnalisée pour Home Assistant permettant de suivre votre compt
 
 ## Caractéristiques
 
-- **Connexion directe** : Se connecte au portail TurboSelf sans dépendance externe.
+- **Connexion directe** : Utilise l'API de [myturboself.fr](https://myturboself.fr/), sans service intermédiaire.
 - **Suivi précis** : Récupère le solde, le prix unitaire du repas et les informations du compte.
 - **Planning intelligent** : Configurez vos repas (Petit-déjeuner, Midi, Soir) pour chaque jour de la semaine via des cases à cocher.
 - **Calcul de fin prévisionnelle** : Estime la date à laquelle votre compte sera vide en prenant en compte :
@@ -21,7 +21,7 @@ Intégration personnalisée pour Home Assistant permettant de suivre votre compt
   - Les **jours fériés** (France).
   - Les **vacances scolaires** (Zones A, B, C).
 - **Optimisation des ressources** : Fréquence de mise à jour dynamique (toutes les 15 min en période de repas, toutes les 4h la nuit et pendant les vacances).
-- **Lien de recharge direct** : Un bouton "Visiter l'appareil" dans Home Assistant vous redirige directement vers la page de recharge TurboSelf.
+- **Lien de recharge direct** : Un bouton "Visiter l'appareil" dans Home Assistant vous redirige vers myturboself.fr.
 - **Blueprints** : Automatisation prête à l'emploi pour vous alerter quand le solde est bas.
 
 ## Capteurs disponibles
@@ -72,12 +72,13 @@ Cette intégration inclut un **Blueprint** pour vous faciliter la vie :
 
 - L'intervalle de mise à jour est de 15 minutes entre 06:00 et 23:00 les jours de repas.
 - Il n'y a aucune logique de réservation dans cette intégration.
-- Les données sont extraites directement du portail web TurboSelf.
+- Les données viennent de l'API non documentée de myturboself.fr : une évolution du service peut interrompre l'intégration.
+- L'ancien portail `espacenumerique.turbo-self.com` n'est plus utilisable : les versions antérieures à la 0.3.0 y affichent à tort « Authentification invalide ».
 
 ## Précision des estimations
 
-- Sans tarif manuel, le nombre de repas affiché par le portail est prioritaire. Le prix automatique (solde / repas) reste une estimation, car le portail peut arrondir le nombre de repas.
-- Les débits de repas du jour identifiés dans l’historique ne sont pas comptés une seconde fois dans la prévision. Si le portail ne fournit pas ces lignes ou les publie en retard, la prévision peut rester prudente.
+- Sans tarif manuel, le prix du repas est celui fourni par TurboSelf et le nombre de repas est le solde divisé par ce prix, arrondi à l'entier inférieur.
+- Les débits de repas du jour identifiés dans l’historique ne sont pas comptés une seconde fois dans la prévision. Si TurboSelf ne fournit pas ces lignes ou les publie en retard, la prévision peut rester prudente.
 - Avec un solde insuffisant, la date indique le prochain jour de repas non couvert. Sans nombre de repas exploitable, les prévisions sont indisponibles.
 - Dans `dashboard_card.yaml`, copiez une seule option et remplacez les identifiants `sensor.votre_compte_*` par ceux de votre installation.
 

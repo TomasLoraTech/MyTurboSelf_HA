@@ -1,10 +1,11 @@
-"""Regression tests using Home Assistant's real helpers and synthetic portal data."""
+"""Regression tests using Home Assistant's real helpers and synthetic API data."""
 from datetime import datetime, date
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 import voluptuous as vol
+from aiohttp import web
 from homeassistant.util import dt as dt_util
 from homeassistant.helpers import config_validation as cv
 from homeassistant.components.homeassistant.triggers import numeric_state
@@ -24,15 +25,6 @@ def snapshot(balance=10, price=1.67, meals=6, consumed=0):
 
 def entry(**options):
     return SimpleNamespace(options={'skip_holidays': False, 'skip_vacation': False, **options})
-
-
-@pytest.mark.parametrize('amount,expected', [('-12,50', -12.5), ('−12,50', -12.5), ('1 234,56', 1234.56), ('0,00', 0)])
-def test_signed_balance(amount, expected):
-    assert TurboSelfPortalClient._parse_credits(f'<div>{amount} €</div><div>Soit : 0 repas</div>')[0] == expected
-
-
-def test_unrelated_decimal_is_not_meal_count():
-    assert TurboSelfPortalClient._parse_credits('<div>10,00 €</div><div>Tarif 4,50 €</div>')[1] is None
 
 
 def test_portal_meals_are_authoritative():
@@ -59,24 +51,6 @@ def test_zero_balance_has_next_service_date(monkeypatch):
 def test_vacation_skipped(monkeypatch):
     monkeypatch.setattr(dt_util, 'now', lambda: datetime(2026, 10, 26, 8))
     assert sensor._coverage(snapshot(meals=0), entry(skip_vacation=True))[1] == date(2026, 11, 2)
-
-
-def test_event_parsing():
-    html = '''<tr class="rowHistoStyle"><td>14/09/2026 - 12:15</td><td>Repas midi<span>-4,60 €</span></td></tr>
-    <tr class="rowHistoStyle"><td>13/09/2026 - 09:00</td><td>Rechargement<span>20,00 €</span></td></tr>'''
-    events = TurboSelfPortalClient._parse_events(html)
-    assert len(events) == 2
-    assert events[0].is_consumption
-    assert not events[1].is_consumption
-    assert TurboSelfPortalClient._parse_latest_event(html) == events[0]
-
-
-@pytest.mark.asyncio
-async def test_expired_session():
-    client = TurboSelfPortalClient('test', 'test')
-    client._request = AsyncMock(return_value=('ctl00$cntForm$txtLogin', 'https://example.com/Connexion.aspx?return=1'))
-    with pytest.raises(MyTurboSelfAuthError):
-        await client._get_page(None, 'Accueil')
 
 
 @pytest.mark.asyncio
@@ -112,22 +86,6 @@ def test_unknown_vacation_year_does_not_crash(monkeypatch):
     assert sensor._coverage(snapshot(), entry(skip_vacation=True)) == (None, None)
 
 
-@pytest.mark.asyncio
-async def test_snapshot_counts_only_todays_consumptions(monkeypatch):
-    monkeypatch.setattr(dt_util, 'now', lambda: datetime(2026, 9, 14, 18))
-    client = TurboSelfPortalClient('test', 'test')
-    client._login = AsyncMock()
-    client._get_page = AsyncMock(side_effect=[
-        '<div>10,00 €</div><div>Soit : 6 repas</div>',
-        '<tr class="rowHistoStyle"><td>14/09/2026 - 12:15</td><td>Repas midi<span>-4,60</span></td></tr>'
-        '<tr class="rowHistoStyle"><td>13/09/2026 - 12:15</td><td>Repas midi<span>-4,60</span></td></tr>',
-    ])
-    data = await client.async_fetch_snapshot()
-    assert data.consumptions_today == 1
-    assert data.balance == 10
-    assert data.remote_meals_left == 6
-
-
 def test_default_schedule_polling(monkeypatch):
     from custom_components.myturboself.coordinator import MyTurboSelfDataUpdateCoordinator
     from datetime import timedelta
@@ -135,3 +93,95 @@ def test_default_schedule_polling(monkeypatch):
     coordinator = object.__new__(MyTurboSelfDataUpdateCoordinator)
     coordinator.config_entry = entry()
     assert coordinator._calculate_next_interval() == timedelta(minutes=15)
+
+
+HOST = {'nom': 'DUPONT', 'prenom': 'Zoé', 'mode': 'Argent', 'prixDej': 460, 'carteCodee': 'secret'}
+ACCOUNTS = [
+    {'montant': 99999, 'appli': {'idOrig': 2}},
+    {'montant': 1000, 'appli': {'idOrig': 1}},
+]
+HISTORY = [
+    {'date': '2026-09-13T12:15:00.000Z', 'detail': 'Repas midi', 'credit': None, 'debit': 460},
+    {'date': '2026-09-14T23:30:00.000Z', 'detail': 'Repas soir', 'credit': None, 'debit': 460},
+    {'date': '2026-09-14T09:00:00.000Z', 'detail': 'Rechargement', 'credit': 2000, 'debit': None},
+    {'date': None, 'detail': 'Repas illisible', 'debit': 460},
+]
+
+
+async def fetch(*, login_status=200, data_status=200, host=HOST, accounts=ACCOUNTS):
+    """Run the real client against a local HTTP server."""
+    async def login(request):
+        assert await request.json() == {'username': 'user', 'password': 'pass'}
+        return web.json_response({'accessToken': 'token', 'hoteId': 7}, status=login_status)
+
+    def resource(payload):
+        async def handler(request):
+            assert request.headers['Authorization'] == 'Bearer token'
+            return web.json_response(payload, status=data_status)
+        return handler
+
+    app = web.Application()
+    app.router.add_post('/auth/login', login)
+    app.router.add_get('/hotes/7', resource(host))
+    app.router.add_get('/comptes/hotes/7', resource(accounts))
+    app.router.add_get('/historiques/hotes/7', resource(HISTORY))
+    runner = web.AppRunner(app)
+    await runner.setup()
+    try:
+        site = web.TCPSite(runner, '127.0.0.1', 0)
+        await site.start()
+        port = runner.addresses[0][1]
+        return await TurboSelfPortalClient(' user ', 'pass', f'http://127.0.0.1:{port}').async_fetch_snapshot()
+    finally:
+        await runner.cleanup()
+
+
+@pytest.mark.asyncio
+async def test_snapshot(monkeypatch):
+    monkeypatch.setattr(dt_util, 'now', lambda: datetime(2026, 9, 14, 23, 45))
+    data = await fetch()
+    assert (data.balance, data.meal_price, data.remote_meals_left) == (10, 4.6, 2)
+    assert data.consumptions_today == 1
+    assert (data.latest_event.name, data.latest_event.value) == ('Repas soir', -4.6)
+    assert data.user_data == {'nom': 'DUPONT', 'prenom': 'Zoé', 'mode': 'Argent'}
+
+
+@pytest.mark.asyncio
+async def test_negative_balance_and_missing_price():
+    debt = await fetch(accounts=[{'montant': -500, 'appli': {'idOrig': 1}}])
+    assert debt.balance == -5
+    assert sensor._computed_meals_left(debt, entry()) == -2
+    unpriced = await fetch(host={**HOST, 'prixDej': None})
+    assert (unpriced.meal_price, unpriced.remote_meals_left) == (None, None)
+
+
+@pytest.mark.asyncio
+async def test_only_rejected_login_is_an_auth_error():
+    with pytest.raises(MyTurboSelfAuthError):
+        await fetch(login_status=401)
+    for failure in ({'login_status': 500}, {'data_status': 401}, {'accounts': []}, {'accounts': {'error': 1}}, {'host': []}):
+        with pytest.raises(MyTurboSelfApiError) as err:
+            await fetch(**failure)
+        assert not isinstance(err.value, MyTurboSelfAuthError)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('other_entry', [False, True])
+async def test_reauth_accepts_new_username(monkeypatch, other_entry):
+    from custom_components.myturboself import config_flow
+    monkeypatch.setattr(config_flow, 'validate_input', AsyncMock(return_value={'unique_id': 'new@example.com'}))
+    flow = config_flow.MyTurboSelfConfigFlow()
+    flow.hass = MagicMock()
+    flow.hass.config_entries.async_reload = AsyncMock()
+    flow._reauth_entry = SimpleNamespace(entry_id='1', data={'username': 'old', 'password': 'old'})
+    flow.async_set_unique_id = AsyncMock(return_value=SimpleNamespace(entry_id='2') if other_entry else None)
+    result = await flow.async_step_reauth_confirm({'username': ' New@example.com ', 'password': 'new'})
+    update = flow.hass.config_entries.async_update_entry
+    if other_entry:
+        assert result['reason'] == 'already_configured'
+        update.assert_not_called()
+    else:
+        assert result['reason'] == 'reauth_successful'
+        assert update.call_args.kwargs == {
+            'data': {'username': 'New@example.com', 'password': 'new'}, 'unique_id': 'new@example.com',
+        }

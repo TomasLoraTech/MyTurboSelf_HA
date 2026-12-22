@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Add MyTurboSelf account",
-        "description": "Enter the credentials you use on MyTurboSelf.",
+        "description": "Enter the credentials you use on myturboself.fr.",
         "data": {
           "username": "Username",
           "password": "Password"
@@ -28,8 +28,9 @@
       },
       "reauth_confirm": {
         "title": "Reconnect MyTurboSelf",
-        "description": "TurboSelf rejected the stored password. Enter the new password to reconnect the integration.",
+        "description": "TurboSelf rejected the stored credentials. Enter the ones you use on myturboself.fr.",
         "data": {
+          "username": "Username",
           "password": "Password"
         }
       }
