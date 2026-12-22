@@ -8,6 +8,7 @@ import voluptuous as vol
 from aiohttp import web
 from homeassistant.util import dt as dt_util
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.data_entry_flow import _BaseFlowManagerView
 from homeassistant.components.homeassistant.triggers import numeric_state
 from homeassistant.components.template import trigger as template
 from homeassistant.util import yaml as loader
@@ -16,7 +17,9 @@ from custom_components.myturboself.api import (
     AccountSnapshot, MyTurboSelfAuthError, MyTurboSelfApiError, TurboSelfPortalClient,
 )
 from custom_components.myturboself import sensor
-from custom_components.myturboself.config_flow import _finite_price, _meal_selection
+from custom_components.myturboself.config_flow import (
+    MEAL_PRICE, MyTurboSelfConfigFlow, MyTurboSelfOptionsFlow, _meal_selection,
+)
 
 
 def snapshot(balance=10, price=1.67, meals=6, consumed=0):
@@ -64,7 +67,22 @@ async def test_timeout_is_connection_error():
 @pytest.mark.parametrize('value', [float('nan'), float('inf'), -float('inf')])
 def test_nonfinite_price_rejected(value):
     with pytest.raises(vol.Invalid):
-        _finite_price(value)
+        vol.Schema(MEAL_PRICE)(value)
+
+
+@pytest.mark.asyncio
+async def test_forms_can_be_sent_to_the_frontend():
+    options_flow = MyTurboSelfOptionsFlow(entry())
+    view = _BaseFlowManagerView(None)
+    for form in (
+        await MyTurboSelfConfigFlow().async_step_user(),
+        await MyTurboSelfConfigFlow().async_step_setup_schedule(),
+        await options_flow.async_step_init(),
+    ):
+        fields = view._prepare_result_json(form)['data_schema']
+        # Older Home Assistant versions silently accept custom functions here.
+        assert all('type' in field or 'selector' in field for field in fields)
+        assert not any(field.get('type') == 'custom' for field in fields)
 
 
 def test_legacy_schedule():

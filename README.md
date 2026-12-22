@@ -1,7 +1,7 @@
 # MyTurboSelf for Home Assistant
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
-![Version](https://img.shields.io/badge/version-v0.3.0-orange.svg)
+![Version](https://img.shields.io/badge/version-v0.3.1-orange.svg)
 
 [![Ajouter à HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?repository=kweebix%2FMyTurboSelf_HA)
 

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import math
 from typing import Any
 
 import voluptuous as vol
@@ -46,11 +45,9 @@ def _meal_selection(value: list[str] | int) -> list[str]:
     return value
 
 
-def _finite_price(value: float) -> float:
-    """Reject non-finite prices before they reach sensor calculations."""
-    if not math.isfinite(value):
-        raise vol.Invalid("Meal price must be finite")
-    return value
+# Home Assistant must be able to serialize this for the UI: no custom function.
+# The upper bound also rejects infinite prices.
+MEAL_PRICE = vol.All(vol.Coerce(float), vol.Range(min=0, max=1000))
 
 
 async def validate_input(
@@ -179,7 +176,7 @@ class MyTurboSelfConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             vol.Required(
                 CONF_MANUAL_MEAL_PRICE,
                 default=float(DEFAULT_MANUAL_MEAL_PRICE),
-            ): vol.All(vol.Coerce(float), vol.Range(min=0), _finite_price),
+            ): MEAL_PRICE,
             vol.Required(
                 CONF_SKIP_HOLIDAYS,
                 default=True,
@@ -342,7 +339,7 @@ class MyTurboSelfOptionsFlow(config_entries.OptionsFlow):
                         DEFAULT_MANUAL_MEAL_PRICE,
                     )
                 ),
-            ): vol.All(vol.Coerce(float), vol.Range(min=0), _finite_price),
+            ): MEAL_PRICE,
             vol.Required(
                 CONF_SKIP_HOLIDAYS,
                 default=options.get(CONF_SKIP_HOLIDAYS, True),
