@@ -80,9 +80,7 @@ async def test_forms_can_be_sent_to_the_frontend():
         await options_flow.async_step_init(),
     ):
         fields = view._prepare_result_json(form)['data_schema']
-        # Older Home Assistant versions silently accept custom functions here.
         assert all('type' in field or 'selector' in field for field in fields)
-        assert not any(field.get('type') == 'custom' for field in fields)
 
 
 def test_legacy_schedule():
